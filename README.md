@@ -153,7 +153,7 @@ Single `index.html` + `summits.json` data file, no build step:
 
 ## TODO
 
-- [ ] Add a useful links element/popup (e.g. https://sota.telesweb.sk)
+- [x] Add a useful links element/popup (e.g. https://hamradio.sk/aktivity/sota/)
 - [x] Integrate mapy.com as a map layer
 
 ## License
