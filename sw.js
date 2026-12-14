@@ -3,7 +3,7 @@
  * 3-tier caching: app-shell (precache), google-fonts, map-tiles
  */
 
-const APP_VERSION = '1.13.1';
+const APP_VERSION = '1.13.2';
 const CACHE_SHELL   = 'app-shell-v' + APP_VERSION;
 const CACHE_FONTS   = 'google-fonts-v1';
 const CACHE_TILES   = 'map-tiles-v1';
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // 1b) point2point API / Socket.IO — network only
-  if (url.hostname === 'point2point.trgo.sk') {
+  if (url.hostname === 'point2point.sota.sk') {
     e.respondWith(
       fetch(e.request).catch(() => new Response('', { status: 503 }))
     );
