@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="version" content="1.13.2">
+<meta name="version" content="1.13.3">
 <script>
 /* Deep-link base shim — must run before anything that resolves a relative URL.
    The app may be mounted at the domain root or under a subpath, and deep-link
@@ -1176,7 +1176,7 @@ setup(){
         color:S2S_COLOR[v],weight:v==='fail'?1:1.6,
         opacity:v==='fail'?0.45:0.75,renderer:rend,interactive:true});
       line.bindTooltip(
-        `<b>${l.c}</b> ${dst.n||''}<br>${(l.d/1000).toFixed(0)} km · ${l.br}°`+
+        `<b>${l.c}</b> ${dst.n||''}<br>${(l.d/1000).toFixed(0)} km · ${Number(l.br)}°`+
         `<br>Fresnel ${l.pct.toFixed(0)}% · ${l.clr.toFixed(0)} m`,
         {className:'tip',sticky:true});
       line.on('click',()=>openS2sProfile(l));
