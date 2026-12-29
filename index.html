@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="version" content="1.13.3">
+<meta name="version" content="1.14.0">
 <script>
 /* Deep-link base shim — must run before anything that resolves a relative URL.
    The app may be mounted at the domain root or under a subpath, and deep-link
@@ -561,6 +561,7 @@ header h1{font-size:15px}
         <div v-if="sel.cat" class="d-cell"><label>Level</label><div class="v">{{sel.rl}}</div></div>
         <div v-else class="d-cell"><label>Country</label><div class="v">{{neighborCountry(sel)||sel.as||'–'}}</div></div>
       </div>
+      <div class="ext-detail"></div>
       <template v-if="sel.cat">
         <div class="d-note" :class="'b-'+sel.cat">
           <strong>{{sel.ar||'No protected area'}} {{sel.ac?'('+sel.ac+')':''}}</strong><br>
@@ -702,6 +703,7 @@ header h1{font-size:15px}
 </div>
 </div>
 
+<!--SOTA_EXT-->
 <script>
 let D=[];let stopReasons={};
 const P2P_URL='https://point2point.sota.sk';
@@ -743,6 +745,10 @@ setup(){
   // would outlive the layer that caused it. Sharing keeps everything hit-testable.
   let vecCanvas=null;
   function getVecCanvas(){if(!vecCanvas)vecCanvas=L.canvas({padding:0.5});return vecCanvas}
+  /* Optional extension: a build can replace the SOTA_EXT marker comment above with a
+     script that sets window.SOTA_EXT = {init, icon, tip, filter, filterActive, select}.
+     Unset here, so none of the EXT lines below do anything. */
+  const EXT=window.SOTA_EXT||null;const extRev=ref(0);
   const mapyCzKey='__MAPY_CZ_KEY__';
   const hasMapyCz=mapyCzKey&&!mapyCzKey.startsWith('__');
   let mapyCzLayer=null;
@@ -809,6 +815,7 @@ setup(){
     if(rF.value)l=l.filter(s=>s.r===rF.value);
     if(catF.value)l=l.filter(s=>s.cat===catF.value);
     if(vF.value)l=l.filter(s=>String(s.v)===vF.value);
+    if(EXT&&EXT.filter){extRev.value;l=l.filter(EXT.filter)}
     if(showWorld.value && q.value && worldData){
       const t=removeDiacritics(q.value.toLowerCase());
       const w=worldData.filter(s=>removeDiacritics(s.c.toLowerCase()).includes(t)||removeDiacritics(s.n.toLowerCase()).includes(t)).slice(0,200);
@@ -820,7 +827,7 @@ setup(){
     const c={safe:0,rules:0,stop:0,inreview:0,verified:0};
     summits.value.forEach(s=>{if(s.cat)c[s.cat]++;if(s.v===2)c.inreview++;else c.verified++});return c;
   });
-  const activeFilterCount=computed(()=>(rF.value?1:0)+(catF.value?1:0)+(vF.value?1:0));
+  const activeFilterCount=computed(()=>(rF.value?1:0)+(catF.value?1:0)+(vF.value?1:0)+(EXT&&EXT.filterActive&&(extRev.value,EXT.filterActive())?1:0));
   const linkPanelOpen=computed(()=>linkProfile.value.length>0||linkLoading.value||!!linkError.value);
   const s2sPanelOpen=computed(()=>s2sActive.value&&!!s2sSrc.value);
   const s2sVerdict=v=>v>=60?'ok':v>=0?'marginal':'fail';
@@ -862,6 +869,7 @@ setup(){
     return 'Stop';
   }
   function mkIcon(s){
+    const x=EXT&&EXT.icon&&EXT.icon(s,dark.value);if(x)return x;
     const pal=dark.value?COL_D:COL_L;
     const c=pal[s.cat]||'#888';
     const ring=dark.value?'rgba(0,0,0,.6)':'#fff';
@@ -889,7 +897,7 @@ setup(){
     mGroup=L.layerGroup().addTo(map);
     summits.value.forEach(s=>{
       const m=L.marker([s.la,s.lo],{icon:mkIcon(s)});
-      m.bindTooltip(`<b>${s.c}</b> ${s.n}<br>${s.e}m · ${s.cat==='stop'?'⛔ Stop':s.cat==='rules'?'⚠ Rules':'✓ Safe'} ${s.v===1?'✓':'(rev)'}`,{className:'tip'});
+      m.bindTooltip(()=>`<b>${s.c}</b> ${s.n}<br>${s.e}m · ${s.cat==='stop'?'⛔ Stop':s.cat==='rules'?'⚠ Rules':'✓ Safe'} ${s.v===1?'✓':'(rev)'}`+(EXT&&EXT.tip?EXT.tip(s):''),{className:'tip'});
       m.on('click',()=>pick(s));
       m.addTo(mGroup);markers[s.c]=m;
     });
@@ -1711,6 +1719,7 @@ setup(){
     loading.value=false;
     await nextTick();
     initMap();updateTip();
+    if(EXT&&EXT.init)EXT.init({map,summits:summits.value,pick,refresh(){extRev.value++;summits.value.forEach(s=>{if(markers[s.c])markers[s.c].setIcon(mkIcon(s))})}});
     if(showWorld.value)await showWorldLayer();
     await applyRoute();
   });
@@ -1722,6 +1731,7 @@ setup(){
     summits.value.forEach(s=>{if((!codes||codes.has(s.c))&&markers[s.c])markers[s.c].addTo(mGroup)});
   });
   watch(sel,v=>{if(!v&&selRing&&map){map.removeLayer(selRing);selRing=null}});
+  if(EXT&&EXT.select)watch([sel,linkPanelOpen,s2sPanelOpen],()=>nextTick(()=>EXT.select(sel.value,document.querySelector('.ext-detail'))));
   watch(panelOpen,()=>{setTimeout(()=>{if(map)map.invalidateSize()},380)});
   watch(sidebarOpen,()=>{setTimeout(()=>{if(map)map.invalidateSize()},350)});
   watch(linkPanelOpen,()=>{setTimeout(()=>{if(map)map.invalidateSize();if(linkProfile.value.length)drawProfile()},100)});
