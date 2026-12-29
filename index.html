@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="version" content="1.14.0">
+<meta name="version" content="1.14.1">
 <script>
 /* Deep-link base shim — must run before anything that resolves a relative URL.
    The app may be mounted at the domain root or under a subpath, and deep-link
@@ -753,6 +753,11 @@ setup(){
   const hasMapyCz=mapyCzKey&&!mapyCzKey.startsWith('__');
   let mapyCzLayer=null;
   const showMapyCz=ref(hasMapyCz);
+  /* CARTO raster tiles need a key since 2026-09-25; the build injects it from CARTO_KEY.
+     Without one (local, GitHub Pages) the URL stays keyless and CARTO shows its notice tile. */
+  const cartoKey='__CARTO_KEY__';
+  const cartoUrl='https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'+(cartoKey&&!cartoKey.startsWith('__')?'?key='+cartoKey:'');
+  const cartoAttr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attribution/">CARTO</a>';
 
   /* Link tool state */
   const linkToolActive=ref(false);
@@ -801,7 +806,7 @@ setup(){
     localStorage.setItem('sota-dark',dark.value?'1':'0');
     if(tileLayer&&map&&!showMapyCz.value){
       map.removeLayer(tileLayer);
-      tileLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'OSM/CARTO',maxZoom:19}).addTo(map);
+      tileLayer=L.tileLayer(cartoUrl,{attribution:cartoAttr,maxZoom:19}).addTo(map);
     }
     summits.value.forEach((s,i)=>{if(markers[s.c])markers[s.c].setIcon(mkIcon(s))});
     updateTip();
@@ -891,7 +896,7 @@ setup(){
     // Right-click / long-press handler for link tool arbitrary points
     // Leaflet emits 'contextmenu' on mobile long-press automatically — single source of truth
     map.on('contextmenu',handleLinkMapRightClick);
-    tileLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'OSM/CARTO',maxZoom:19});
+    tileLayer=L.tileLayer(cartoUrl,{attribution:cartoAttr,maxZoom:19});
     if(hasMapyCz){mapyCzLayer=L.tileLayer('https://api.mapy.cz/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey='+mapyCzKey+'&lang=sk',{attribution:'<a href="https://api.mapy.cz/copyright">&copy; Seznam.cz a.s.</a>',maxZoom:20});mapyCzLayer.addTo(map)}else{tileLayer.addTo(map)}
     wmsLayer=L.tileLayer.wms('https://maps.sopsr.sk/geoserver/ows',{layers:'sopsr:UEV_konsolidovane,sopsr:zonacia_chko_horna_orava,sopsr:zonacia_slovensky_raj,sopsr:zonacia_mur_planina,sopsr:zonacia_pienap,sopsr:chkobk_cha_tematinske-vrchy_zony',format:'image/png',transparent:true,opacity:0.45,version:'1.1.1'});
     mGroup=L.layerGroup().addTo(map);
